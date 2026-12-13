@@ -1,0 +1,46 @@
+body {
+  width: 90%;
+  max-width: 960px;
+  margin: auto;
+  background: #fbf9f0;
+  color: #293321;
+  font: 17px/1.5 "Nunito Sans", sans-serif;
+}
+header { padding: 22px 0; border-bottom: 1px solid #dadcc7; }
+header img { width: min(210px, 44vw); }
+header a { text-decoration: none; font-weight: 800; }
+a, .sample { color: #435a24; text-underline-offset: 3px; }
+main { margin: 42px 0 32px; }
+.location { color: #435a24; font-size: 13px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+h1 { font: 800 clamp(34px, 4.5vw, 52px)/1.1 Manrope, sans-serif; letter-spacing: -.04em; color: #501529; }
+.form-control { border-color: #c5cbb5; line-height: 1.9; }
+.form-control::file-selector-button { background: #ebefdb; color: #344a1e; font-weight: 700; }
+.btn { background: #501529; color: white; font-weight: 800; padding: 11px 22px; border-radius: 24px; }
+.btn:hover, .btn:focus-visible { background: #76203c; color: white; }
+.btn:disabled { background: #501529; color: white; opacity: .72; }
+.sample { border: none; background: none; font-weight: 700; text-decoration: underline; font-size: 15px; vertical-align: middle; }
+#message:not(:empty) { margin: 14px 0 0; font-weight: 700; }
+#message:empty { margin: 0; }
+#previewImage { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 17px; }
+#previewImage.selected { object-fit: contain; background: #ebefdb; }
+figcaption, .small, small { font-size: 14px; color: #58624f; }
+figcaption { margin-top: 7px; }
+.accordion {
+  --bs-accordion-border-radius: 15px;
+  --bs-accordion-inner-border-radius: 14px;
+  --bs-accordion-border-color: #d9dec8;
+  --bs-accordion-bg: #fffef9;
+  --bs-accordion-btn-color: #501529;
+  --bs-accordion-active-bg: #ebefdb;
+  --bs-accordion-active-color: #344a1e;
+}
+.accordion-button { font: 800 18px Manrope, sans-serif; }
+.accordion-body img { display: block; max-height: 220px; }
+.accordion-body p { margin-bottom: 8px; }
+footer { border-top: 1px solid #dadcc7; font-size: 16px; padding: 22px 0; color: #344a1e; }
+footer p { margin-bottom: 6px; }
+@media (max-width: 767px) {
+  header a { font-size: 14px; }
+  main { margin: 26px 0; }
+  #previewImage { aspect-ratio: 16/9; }
+}

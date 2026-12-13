@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plant Identifier | Mi Oh My Farms student project</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@700;800&amp;family=Nunito+Sans:wght@400;600;700;800&amp;display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="d-flex justify-content-between align-items-center">
+    <a href="https://www.miohmyfarms.com/"><img src="mi-oh-my.png" alt="Mi Oh My Hydroponic Farms"></a>
+    <a href="https://www.miohmyfarms.com/mission">About the farm ↗</a>
+  </header>
+
+  <main>
+    <div class="row align-items-center gy-4 mb-4">
+      <div class="col-md-6 pe-md-4">
+        <p class="location">The Bronx, NY</p>
+        <h1>Plant Identifier</h1>
+        <p>Choose a clear photo of the leaves to identify your plant and check its health.</p>
+        <form id="plantForm">
+          <label class="form-label fw-bold" for="photoInput">Plant photo</label>
+          <input class="form-control" type="file" id="photoInput" accept="image/*" required>
+          <button type="submit" class="btn mt-3" id="submit" disabled>
+            <span id="spinner" class="spinner-border spinner-border-sm" hidden></span>
+            Check plant health
+          </button>
+          <button type="button" class="sample mt-3" id="example">Try a sample photo</button>
+        </form>
+        <p id="message" role="status"></p>
+      </div>
+      <figure class="col-md-6 mb-0">
+        <img id="previewImage" src="microgreens.jpg" alt="Trays of microgreens growing under lights at Mi Oh My Farms">
+        <figcaption>
+          <a id="credit" href="https://bronxmicrogreens.square.site/uploads/b/b3942ad0-d72f-11ea-964e-570f2abb7d67/farm%20shot.JPG">Photo from Mi Oh My Farms</a>
+          <span id="sampleCredit" hidden>Sweet basil · <a href="https://commons.wikimedia.org/wiki/File:Sweet_basil_leaves.jpg">Photo by TheTechnician27</a></span>
+        </figcaption>
+      </figure>
+    </div>
+
+    <div class="accordion" id="accordionExample">
+      <section class="accordion-item">
+        <h2 class="accordion-header">
+          <button class="accordion-button" data-bs-toggle="collapse" data-bs-target="#collapseOne"
+                  aria-controls="collapseOne" aria-expanded="true">Plant Information</button>
+        </h2>
+        <div id="collapseOne" class="accordion-collapse collapse show" data-bs-parent="#accordionExample">
+          <div class="accordion-body" id="plant">Your plant’s name and description will appear here.</div>
+        </div>
+      </section>
+      <section class="accordion-item">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#collapseTwo"
+                  aria-controls="collapseTwo" aria-expanded="false">Plant Health Information</button>
+        </h2>
+        <div id="collapseTwo" class="accordion-collapse collapse" data-bs-parent="#accordionExample">
+          <div class="accordion-body" id="health">Check a plant to see any signs of stress.</div>
+        </div>
+      </section>
+    </div>
+    <p class="small mt-2">Checking a plant sends your photo to <a href="https://www.kindwise.com/plant-id">Kindwise</a>. The sample uses a saved result.</p>
+  </main>
+
+  <footer>
+    <p>Mi Oh My Farms is a worker-owned co-op in the Bronx. It grows microgreens and mushrooms, teaches neighbors to grow food and helps BIPOC farmers build wealth through shared ownership.</p>
+    <small>Independent student project for Change Food for Good’s Intro to AgTech.</small>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const byId = id => document.getElementById(id);
+    const input = byId("photoInput");
+    const preview = byId("previewImage");
+    const message = byId("message");
+    const plant = byId("plant");
+    const health = byId("health");
+    const submit = byId("submit");
+    const example = byId("example");
+    const placeholder = preview.src;
+    const farmAlt = preview.alt;
+    let ready = false;
+    let selectedImage = "";
+
+    function percent(value) {
+      if (typeof value === "number") return (value * 100).toFixed(2) + "%";
+    }
+
+    function field(panel, label, value) {
+      const line = document.createElement("p");
+      const title = document.createElement("strong");
+      title.textContent = label + ": ";
+      line.append(title, value == null || value === "" ? "Unavailable" : String(value));
+      panel.append(line);
+    }
+
+    function similarPhoto(panel, match) {
+      const image = match?.similar_images?.[0];
+      if (!image?.url?.startsWith("https://")) return;
+      const photo = new Image();
+      photo.className = "img-fluid rounded mb-2";
+      photo.alt = "Similar example of " + match.name;
+      photo.src = image.url;
+      photo.onerror = () => photo.remove();
+      panel.append(photo);
+      if (image.citation) field(panel, "Photo", image.citation + " " + (image.license_name || ""));
+    }
+
+    function displayPlantIdInfo(result) {
+      const species = result.classification?.suggestions?.[0];
+      const disease = result.disease?.suggestions?.[0];
+      const healthy = result.is_healthy?.binary;
+      plant.replaceChildren();
+      health.replaceChildren();
+      bootstrap.Collapse.getOrCreateInstance("#collapseOne", { toggle: false }).show();
+
+      if (!result.is_plant.binary) {
+        message.textContent = "No plant detected. Try a clear photo of a leaf or flower.";
+        field(plant, "Plant detected", "No");
+        health.textContent = "No health assessment available.";
+        return;
+      }
+
+      similarPhoto(plant, species);
+      field(plant, "Name", species?.name);
+      field(plant, "Species match", percent(species?.probability));
+      field(plant, "Plant detected", "Yes");
+      field(plant, "Common Names", species?.details?.common_names?.join(", "));
+      const description = species?.details?.description;
+      field(plant, "Description", description?.value || description);
+      if (description?.citation?.startsWith("https://")) {
+        const link = document.createElement("a");
+        link.href = description.citation;
+        link.textContent = "Description source " + (description.license_name || "");
+        plant.append(link);
+      }
+      const status = healthy == null ? "Unknown" : healthy ? "Appears healthy" : "Possible health issue";
+      field(plant, "Plant Health Status", status);
+      field(health, "Plant Health Status", status);
+
+      if (!disease) {
+        field(health, "Condition", "No condition was suggested.");
+        return;
+      }
+      similarPhoto(health, disease);
+      if (healthy) field(health, "Note", "The plant appears healthy. This is only a possible match.");
+      field(health, "Disease", disease.name);
+      field(health, "Disease Probability", percent(disease.probability));
+      const details = disease.details;
+      field(health, "Disease Description", details?.description?.value || details?.description);
+      if (healthy !== false) return;
+      for (const [type, steps] of Object.entries(details?.treatment || {})) {
+        if (!Array.isArray(steps) || !steps.length) continue;
+        const title = document.createElement("strong");
+        title.textContent = type + ":";
+        const list = document.createElement("ul");
+        for (const step of steps) {
+          const item = document.createElement("li");
+          item.textContent = step;
+          list.append(item);
+        }
+        health.append(title, list);
+      }
+      if (!health.querySelector("ul")) field(health, "Disease Treatment", "No treatment available.");
+    }
+
+    // Resize large phone photos before uploading.
+    input.onchange = () => {
+      const file = input.files[0];
+      submit.disabled = true;
+      selectedImage = "";
+      message.textContent = ready ? "" : "Live identification is not connected yet.";
+      preview.src = placeholder;
+      preview.alt = farmAlt;
+      preview.className = "";
+      byId("credit").hidden = false;
+      byId("sampleCredit").hidden = true;
+      plant.textContent = "Your plant’s name and description will appear here.";
+      health.textContent = "Check a plant to see any signs of stress.";
+      if (!file) return;
+      if (!file.type.startsWith("image/") || file.size > 12 * 1024 * 1024) {
+        message.textContent = "Choose an image up to 12 MB.";
+        return;
+      }
+      const reader = new FileReader();
+      const photo = new Image();
+      reader.onerror = photo.onerror = () => {
+        if (input.files[0] !== file) return;
+        message.textContent = "Choose a photo your browser can open, such as a JPEG or PNG.";
+      };
+      reader.onload = () => { photo.src = reader.result; };
+      photo.onload = () => {
+        if (file !== input.files[0]) return;
+        const canvas = document.createElement("canvas");
+        const scale = Math.min(1, 1400 / Math.max(photo.width, photo.height));
+        canvas.width = Math.max(1, Math.round(photo.width * scale));
+        canvas.height = Math.max(1, Math.round(photo.height * scale));
+        canvas.getContext("2d").drawImage(photo, 0, 0, canvas.width, canvas.height);
+        selectedImage = canvas.toDataURL("image/jpeg", 0.88);
+        preview.src = selectedImage;
+        preview.alt = "Selected plant";
+        preview.className = "selected";
+        byId("credit").hidden = true;
+        submit.disabled = !ready;
+        message.textContent = ready ? "" : "Photo preview only. Live identification is not connected yet.";
+      };
+      reader.readAsDataURL(file);
+    };
+
+    async function uploadAndIdentifyPlantID(event) {
+      event.preventDefault();
+      if (submit.disabled) return;
+      example.disabled = input.disabled = submit.disabled = true;
+      byId("spinner").hidden = false;
+      message.textContent = "Identifying your plant…";
+      try {
+        const response = await fetch("/api/identify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: selectedImage.split(",")[1] })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error);
+        message.textContent = "";
+        displayPlantIdInfo(result);
+        byId("accordionExample").scrollIntoView();
+      } catch {
+        message.textContent = "Could not identify this photo. Check your connection and try again.";
+      } finally {
+        byId("spinner").hidden = true;
+        example.disabled = input.disabled = submit.disabled = false;
+      }
+    }
+    byId("plantForm").onsubmit = uploadAndIdentifyPlantID;
+
+    // The saved example works without using a Kindwise credit.
+    example.onclick = async () => {
+      example.disabled = input.disabled = submit.disabled = true;
+      try {
+        const response = await fetch("basil.json");
+        if (!response.ok) throw new Error();
+        const result = await response.json();
+        input.value = "";
+        selectedImage = "";
+        preview.src = "basil.jpg";
+        preview.alt = "Sweet basil leaves";
+        preview.className = "";
+        byId("credit").hidden = true;
+        byId("sampleCredit").hidden = false;
+        message.textContent = "Sample results for sweet basil";
+        displayPlantIdInfo(result);
+        byId("accordionExample").scrollIntoView();
+      } catch {
+        message.textContent = "Could not load the sample. Please try again.";
+      } finally {
+        example.disabled = input.disabled = false;
+        submit.disabled = !ready || !selectedImage;
+      }
+    };
+
+    async function checkConnection() {
+      try {
+        const response = await fetch("/api/identify");
+        ready = (await response.json()).ready;
+      } catch {
+        ready = false;
+      }
+      submit.disabled = !ready || !selectedImage;
+      if (!ready) message.textContent = "Live checks are unavailable. Try the sample photo.";
+    }
+    checkConnection();
+  </script>
+</body>
+</html>
